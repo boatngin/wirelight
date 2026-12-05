@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.2](https://github.com/boatngin/wirelight/compare/v0.4.1...v0.4.2) (2026-12-05)
+
+
+### Bug Fixes
+
+* **installer:** start the helper reliably and let ad-hoc builds load Sparkle ([#62](https://github.com/boatngin/wirelight/issues/62)) ([2488bbd](https://github.com/boatngin/wirelight/commit/2488bbd65729d02aa91ca569e5370a9e94257d90)), closes [#61](https://github.com/boatngin/wirelight/issues/61)
+
 ## [0.4.1](https://github.com/boatngin/wirelight/compare/v0.4.0...v0.4.1) (2026-11-27)
 
 
