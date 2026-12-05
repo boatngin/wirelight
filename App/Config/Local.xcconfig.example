@@ -2,3 +2,5 @@
 // Find it with: security find-identity -v -p codesigning
 CODE_SIGN_IDENTITY = Apple Development
 DEVELOPMENT_TEAM = YOURTEAMID
+// Signed with a team, app and Sparkle share a Team ID: library validation can stay on.
+CODE_SIGN_ENTITLEMENTS =

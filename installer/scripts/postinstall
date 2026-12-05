@@ -10,13 +10,26 @@ chmod 755 "$HELPER" /usr/local/bin/wgbarctl
 chmod 644 "$PLIST"
 
 launchctl bootout system/"$LABEL" 2>/dev/null || true
-for _ in 1 2 3 4 5 6 7 8; do
+# bootout is asynchronous; bootstrapping before the old job is gone fails with an I/O error.
+for _ in {1..20}; do
     launchctl print system/"$LABEL" >/dev/null 2>&1 || break
     sleep 0.25
 done
-launchctl bootstrap system "$PLIST"
+rm -f /var/run/wgbar.sock  # stale from the old helper; the check below must see the new one
+if ! launchctl bootstrap system "$PLIST"; then
+    echo "launchctl bootstrap failed; retrying with launchctl load -w" >&2
+    launchctl load -w "$PLIST" || true
+fi
 
 # The package ships wg and wireguard-go; keep them root-only so the helper trusts them.
 chown -R root:wheel /Library/PrivilegedHelperTools/wirelight-tools 2>/dev/null || true
 chmod -R go-w /Library/PrivilegedHelperTools/wirelight-tools 2>/dev/null || true
-exit 0
+
+# Fail the install (Installer shows an error, details in /var/log/install.log) rather than leave a dead helper.
+for _ in {1..20}; do
+    [[ -S /var/run/wgbar.sock ]] && exit 0
+    sleep 0.25
+done
+echo "Wirelight helper did not start: /var/run/wgbar.sock is missing." >&2
+echo "Check: sudo launchctl print system/$LABEL and /var/log/wgbar-helper.log" >&2
+exit 1
