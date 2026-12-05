@@ -34,6 +34,12 @@ xcodebuild -project App/Wirelight.xcodeproj -scheme Wirelight -configuration Rel
 APP="build/DerivedData-release/Build/Products/Release/Wirelight.app"
 [[ -d "$APP" ]] || { echo "app build failed" >&2; exit 1; }
 
+# Without this an ad-hoc app quits at launch: dyld refuses Sparkle.framework (#61).
+ENTITLEMENTS="$(codesign -d --entitlements - "$APP" 2>/dev/null || true)"
+if [[ "${APP_SIGN_IDENTITY:--}" == "-" && "$ENTITLEMENTS" != *disable-library-validation* ]]; then
+    echo "ad-hoc app is missing com.apple.security.cs.disable-library-validation" >&2; exit 1
+fi
+
 echo "==> Building WireGuard tools from pinned sources"
 scripts/build-wg-tools.sh "$OUT/wg-tools"
 
