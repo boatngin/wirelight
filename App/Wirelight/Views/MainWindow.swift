@@ -63,6 +63,7 @@ enum SidebarItem: String, CaseIterable, Identifiable {
 
 struct MainWindow: View {
     @EnvironmentObject var store: TunnelStore
+    @State private var searchText = ""
     @Environment(\.openWindow) private var openWindow
 
 
@@ -138,11 +139,15 @@ struct MainWindow: View {
     // MARK: List
 
     private var filtered: [TunnelProfile] {
+        let sectionFiltered: [TunnelProfile]
         switch store.mainSection {
-        case .active: return store.profiles.filter { store.isActive($0.name) }
-        case .favorites: return store.profiles.filter(\.favorite)
-        default: return store.profiles
+        case .active: sectionFiltered = store.profiles.filter { store.isActive($0.name) }
+        case .favorites: sectionFiltered = store.profiles.filter(\.favorite)
+        default: sectionFiltered = store.profiles
         }
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else { return sectionFiltered }
+        return sectionFiltered.filter { $0.name.localizedCaseInsensitiveContains(query) }
     }
 
     @ViewBuilder
@@ -164,7 +169,7 @@ struct MainWindow: View {
             if filtered.isEmpty {
                 VStack(spacing: 10) {
                     Image(systemName: "dot.radiowaves.left.and.right").font(.system(size: 30)).foregroundStyle(.secondary)
-                    Text(store.profiles.isEmpty ? "Import a .conf file to add your first tunnel" : "Nothing here")
+                    Text(store.profiles.isEmpty ? "Import a .conf file to add your first tunnel" : (searchText.isEmpty ? "Nothing here" : "No tunnels match"))
                         .foregroundStyle(.secondary)
                     if store.profiles.isEmpty {
                         HStack {
@@ -187,6 +192,7 @@ struct MainWindow: View {
                 }
             }
         }
+        .searchable(text: $searchText, prompt: "Search tunnels")
     }
 
     // MARK: Detail
