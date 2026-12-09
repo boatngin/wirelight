@@ -140,6 +140,9 @@ wgbarctl refresh
 ```bash
 wgbarctl doctor
 ```
+```bash
+wgbarctl lint <file.conf>
+```
 
 ## Troubleshooting
 

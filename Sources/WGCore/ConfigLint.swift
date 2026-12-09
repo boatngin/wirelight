@@ -30,6 +30,18 @@ public struct ConfigIssue: Equatable, Sendable, Identifiable {
     /// What to do about it.
     public var hint: String
     public var id: String { "\(line ?? 0)|\(message)" }
+
+    /// One-line form for command-line output.
+    public var cliDescription: String {
+        let severityName: String
+        switch severity {
+        case .tip: severityName = "tip"
+        case .warning: severityName = "warning"
+        case .error: severityName = "error"
+        }
+        let location = line.map { "line \($0): " } ?? ""
+        return "\(location)\(severityName): \(message) — \(hint)"
+    }
 }
 
 /// Reads a config line by line and reports problems with a fix for each.
