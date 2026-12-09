@@ -13,6 +13,7 @@ usage: wgbarctl ping
        wgbarctl down <name>
        wgbarctl refresh
        wgbarctl doctor
+       wgbarctl lint <file.conf>
 """
 
 /// Client-side checks that need no helper, then the helper's own report.
@@ -64,6 +65,12 @@ case ("ping", 1): request = .ping
 case ("status", 1): request = .status
 case ("refresh", 1): request = .refresh
 case ("doctor", 1): doctor()
+case ("lint", 2):
+    let path = (args[1] as NSString).expandingTildeInPath
+    guard let text = try? String(contentsOfFile: path, encoding: .utf8) else { fail("cannot read \(path)") }
+    let issues = ConfigLint.check(text)
+    for issue in issues { print(issue.cliDescription) }
+    exit(issues.contains { $0.severity == .error } ? 1 : 0)
 case ("down", 2): request = .down(name: args[1])
 case ("up", 3):
     // The file is read here, by the user; the helper never accepts paths.

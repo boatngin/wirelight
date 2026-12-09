@@ -37,6 +37,18 @@ final class ConfigLintTests: XCTestCase {
         XCTAssertTrue(issues.contains { $0.message.contains("host bits") && $0.hint.contains("10.0.0.0/24") })
     }
 
+    func testCLIDescriptionIncludesLineAndSeverity() {
+        let issue = ConfigIssue(line: 4, severity: .error, message: "Unsupported key 'PostUp'",
+                                hint: "Remove it.")
+        XCTAssertEqual(issue.cliDescription, "line 4: error: Unsupported key 'PostUp' — Remove it.")
+    }
+
+    func testCLIDescriptionWithoutLine() {
+        let issue = ConfigIssue(line: nil, severity: .warning, message: "No peer has an Endpoint",
+                                hint: "Add an Endpoint.")
+        XCTAssertEqual(issue.cliDescription, "warning: No peer has an Endpoint — Add an Endpoint.")
+    }
+
     func testGeneratedKeysAreValid() {
         let k = WGKey.generatePrivate()
         XCTAssertTrue(Validation.isValidKey(k))
