@@ -45,7 +45,7 @@ scripts/build-wg-tools.sh "$OUT/wg-tools"
 
 echo "==> Staging payload"
 install -d "$ROOT/Applications" "$ROOT/Library/PrivilegedHelperTools" "$ROOT/Library/LaunchDaemons" \
-           "$ROOT/usr/local/bin" "$ROOT/usr/local/share/wirelight"
+           "$ROOT/usr/local/bin" "$ROOT/usr/local/share/wirelight" "$ROOT/usr/local/share/zsh/site-functions"
 ditto "$APP" "$ROOT/Applications/Wirelight.app"
 install -m 755 "$BIN/wgbar-helper" "$ROOT/Library/PrivilegedHelperTools/"
 install -d "$ROOT/Library/PrivilegedHelperTools/wirelight-tools"
@@ -53,6 +53,7 @@ install -m 755 "$OUT/wg-tools/wg" "$OUT/wg-tools/wireguard-go" "$OUT/wg-tools/aw
     "$ROOT/Library/PrivilegedHelperTools/wirelight-tools/"
 install -m 644 "$OUT/wg-tools/VERSIONS" "$ROOT/Library/PrivilegedHelperTools/wirelight-tools/"
 install -m 755 "$BIN/wgbarctl" "$ROOT/usr/local/bin/"
+install -m 644 completions/_wgbarctl "$ROOT/usr/local/share/zsh/site-functions/"
 install -m 644 scripts/io.github.boatngin.wirelight.helper.plist "$ROOT/Library/LaunchDaemons/"
 install -m 755 installer/uninstall.sh "$ROOT/usr/local/share/wirelight/uninstall.sh"
 cp LICENSE "$ROOT/usr/local/share/wirelight/LICENSE"
