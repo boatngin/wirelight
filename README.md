@@ -181,7 +181,7 @@ Planned work lives in [issues](https://github.com/boatngin/wirelight/issues). Hi
 - [x] [Homebrew cask](https://github.com/boatngin/wirelight/issues/10)
 - [x] [Global hotkey](https://github.com/boatngin/wirelight/issues/8)
 - [ ] [Notarized releases](https://github.com/boatngin/wirelight/issues/11)
-- [ ] [Import from a QR code](https://github.com/boatngin/wirelight/issues/21)
+- [x] [Import from a QR code](https://github.com/boatngin/wirelight/issues/21)
 - [ ] [Thai localization](https://github.com/boatngin/wirelight/issues/23)
 
 Want to help? Browse [`help wanted`](https://github.com/boatngin/wirelight/labels/help%20wanted) for bigger features or [`good first issue`](https://github.com/boatngin/wirelight/labels/good%20first%20issue) for a gentle start.
