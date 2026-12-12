@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.5.0](https://github.com/boatngin/wirelight/compare/v0.4.2...v0.5.0) (2026-12-12)
+
+
+### Features
+
+* **app:** add tunnel search ([#65](https://github.com/boatngin/wirelight/issues/65)) ([2a70b3f](https://github.com/boatngin/wirelight/commit/2a70b3f95d274b211223c6238c543168a73d1f19))
+* **cli:** add wgbarctl lint command ([#64](https://github.com/boatngin/wirelight/issues/64)) ([c94589c](https://github.com/boatngin/wirelight/commit/c94589cc96cc83b3bdf73a8b9d45ce9ba95db393))
+
+
+### Bug Fixes
+
+* **installer:** stop grep -q from racing pipefail in uninstall ([#73](https://github.com/boatngin/wirelight/issues/73)) ([706f10e](https://github.com/boatngin/wirelight/commit/706f10ec638c0e2aa1ccb58716287d13049f8f73))
+
 ## [0.4.2](https://github.com/boatngin/wirelight/compare/v0.4.1...v0.4.2) (2026-12-05)
 
 
