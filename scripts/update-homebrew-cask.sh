@@ -41,6 +41,7 @@ cask "wirelight" do
               "/Library/LaunchDaemons/com.thanaboat.wgbar.helper.plist",
               "/Library/PrivilegedHelperTools/wgbar-helper",
               "/usr/local/bin/wgbarctl",
+              "/usr/local/share/zsh/site-functions/_wgbarctl",
               "/usr/local/share/wirelight",
             ]
 

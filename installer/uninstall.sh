@@ -18,7 +18,7 @@ launchctl bootout system/com.thanaboat.wgbar.helper 2>/dev/null || true  # insta
 rm -f /Library/LaunchDaemons/com.thanaboat.wgbar.helper.plist
 rm -f "/Library/LaunchDaemons/$LABEL.plist" /Library/PrivilegedHelperTools/wgbar-helper
 rm -rf /Library/PrivilegedHelperTools/wirelight-tools
-rm -f /usr/local/bin/wgbarctl /var/run/wgbar.sock /var/log/wgbar-helper.log
+rm -f /usr/local/bin/wgbarctl /usr/local/share/zsh/site-functions/_wgbarctl /var/run/wgbar.sock /var/log/wgbar-helper.log
 rm -rf "/Library/Application Support/WGBar" /Applications/Wirelight.app
 for f in /etc/resolver/*; do
     [[ -f "$f" && $(head -1 "$f") == '# managed by wgbar:'* ]] && rm -f "$f"
