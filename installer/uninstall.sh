@@ -6,7 +6,7 @@ LABEL="io.github.boatngin.wirelight.helper"
 if [[ $EUID -ne 0 ]]; then echo "Run with sudo: sudo $0" >&2; exit 1; fi
 
 if [[ -x /usr/local/bin/wgbarctl ]] && /usr/local/bin/wgbarctl ping >/dev/null 2>&1; then
-    if /usr/local/bin/wgbarctl status | grep -q '"interface"'; then
+    if grep -q '"interface"' <<< "$(/usr/local/bin/wgbarctl status)"; then
         echo "A tunnel is still connected. Disconnect it in Wirelight first." >&2
         exit 1
     fi
@@ -21,7 +21,7 @@ rm -rf /Library/PrivilegedHelperTools/wirelight-tools
 rm -f /usr/local/bin/wgbarctl /var/run/wgbar.sock /var/log/wgbar-helper.log
 rm -rf "/Library/Application Support/WGBar" /Applications/Wirelight.app
 for f in /etc/resolver/*; do
-    [[ -f "$f" ]] && head -1 "$f" | grep -q '^# managed by wgbar:' && rm -f "$f"
+    [[ -f "$f" && $(head -1 "$f") == '# managed by wgbar:'* ]] && rm -f "$f"
 done
 rm -rf /usr/local/share/wirelight
 pkgutil --forget io.github.boatngin.wirelight.pkg >/dev/null 2>&1 || true
