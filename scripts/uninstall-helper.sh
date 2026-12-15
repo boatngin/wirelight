@@ -23,7 +23,7 @@ sudo rm -f /Library/LaunchDaemons/com.thanaboat.wgbar.helper.plist
 echo "==> Removing files"
 sudo rm -f /Library/LaunchDaemons/$LABEL.plist
 sudo rm -f /Library/PrivilegedHelperTools/wgbar-helper
-sudo rm -f /usr/local/bin/wgbarctl
+sudo rm -f /usr/local/bin/wgbarctl /usr/local/share/zsh/site-functions/_wgbarctl
 sudo rm -f /var/run/wgbar.sock
 sudo rm -f /var/log/wgbar-helper.log
 sudo rm -rf "/Library/Application Support/WGBar"
