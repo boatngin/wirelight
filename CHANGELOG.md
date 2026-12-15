@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.6.0](https://github.com/boatngin/wirelight/compare/v0.5.0...v0.6.0) (2026-12-15)
+
+
+### Features
+
+* **cli:** add wgbarctl help and --version ([#78](https://github.com/boatngin/wirelight/issues/78)) ([08d1a08](https://github.com/boatngin/wirelight/commit/08d1a08ee5b1a678c1c7cecbff9fb4c07f66ba61))
+
+
+### Bug Fixes
+
+* **installer:** remove the zsh completion on uninstall ([#77](https://github.com/boatngin/wirelight/issues/77)) ([dcd155a](https://github.com/boatngin/wirelight/commit/dcd155a7614aa064fbde5655b5acfac1d095521b))
+
 ## [0.5.0](https://github.com/boatngin/wirelight/compare/v0.4.2...v0.5.0) (2026-12-12)
 
 
