@@ -143,6 +143,12 @@ wgbarctl doctor
 ```bash
 wgbarctl lint <file.conf>
 ```
+```bash
+wgbarctl help
+```
+```bash
+wgbarctl --version
+```
 
 ## Troubleshooting
 

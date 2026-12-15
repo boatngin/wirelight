@@ -6,6 +6,9 @@ func fail(_ msg: String) -> Never {
     exit(1)
 }
 
+/// Bumped by release-please together with the app version.
+let version = "0.5.0" // x-release-please-version
+
 let usage = """
 usage: wgbarctl ping
        wgbarctl status
@@ -14,6 +17,8 @@ usage: wgbarctl ping
        wgbarctl refresh
        wgbarctl doctor
        wgbarctl lint <file.conf>
+       wgbarctl help
+       wgbarctl --version
 """
 
 /// Client-side checks that need no helper, then the helper's own report.
@@ -61,6 +66,13 @@ func doctor() -> Never {
 let args = Array(CommandLine.arguments.dropFirst())
 let request: Request
 switch (args.first, args.count) {
+ case ("help", 1), ("-h", 1), ("--help", 1):
+    print(usage)
+    exit(0)
+    case ("--version", 1), ("-V", 1):
+        print("wgbarctl \(version)")
+    exit(0)
+
 case ("ping", 1): request = .ping
 case ("status", 1): request = .status
 case ("refresh", 1): request = .refresh

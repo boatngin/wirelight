@@ -6,7 +6,7 @@
     ".": {
       "release-type": "simple",
       "package-name": "Wirelight",
-      "extra-files": [{ "type": "generic", "path": "App/project.yml" }]
+      "extra-files": [{ "type": "generic", "path": "App/project.yml" }, { "type": "generic", "path": "Sources/wgbarctl/main.swift" }]
     }
   }
 }

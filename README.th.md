@@ -42,7 +42,7 @@
 2. เปิดแอป **Wirelight** แล้วเลือก **Import** และลากไฟล์ `.conf` มาวาง จากนั้นกดสวิตช์เพื่อเชื่อมต่อ
 3. ถ้า macOS ถามสิทธิ์ Keychain ให้กด **Always Allow**
 
-ตรวจการติดตั้งด้วย `wgbarctl doctor` และตรวจไฟล์ config โดยไม่ต้องใช้ helper ด้วย `wgbarctl lint <file.conf>`
+ตรวจการติดตั้งด้วย `wgbarctl doctor` และตรวจไฟล์ config โดยไม่ต้องใช้ helper ด้วย `wgbarctl lint <file.conf>` ดูคำสั่งทั้งหมดด้วย `wgbarctl help` และดูเวอร์ชันด้วย `wgbarctl --version`
 
 ถอนการติดตั้ง: ปิด tunnel ทุกตัวก่อน แล้วรัน:
 ```bash
