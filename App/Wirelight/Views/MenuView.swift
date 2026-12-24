@@ -46,6 +46,7 @@ struct MenuView: View {
         }
         .padding(10)
         .frame(width: 310)
+        .fitsMenuBarWindow()
         .onAppear { store.menuOpen = true }
         .onDisappear { store.menuOpen = false }
     }
