@@ -169,6 +169,14 @@ while true {
         if errno != EINTR { log("accept failed: \(String(cString: strerror(errno)))", error: true) }
         continue
     }
-    serve(client)
-    close(client)
+    // This loop runs on the main thread, which never drains an autorelease pool on
+    // its own. Without one, every Process/Pipe that Shell.run creates while serving a
+    // request (e.g. `wg show` for each status poll) keeps its pipe fds open forever.
+    // After a few hundred polls the helper hits the fd limit, and SecCode can no
+    // longer inspect callers: every connection is rejected with "cannot identify
+    // the calling process".
+    autoreleasepool {
+        serve(client)
+        close(client)
+    }
 }
