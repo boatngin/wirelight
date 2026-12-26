@@ -79,18 +79,28 @@ enum Shell {
         p.environment = ["PATH": "/usr/bin:/bin:/usr/sbin:/sbin"].merging(env) { $1 }
         p.standardInput = FileHandle.nullDevice
 
-        let out = Pipe(), err = Pipe()
-        if captureOutput {
-            p.standardOutput = out
-            p.standardError = err
+        // Pipes only when we read them. Their fds are closed explicitly below rather
+        // than left to deallocation: on a thread without a draining autorelease pool
+        // (the helper's accept loop) they would otherwise leak on every call.
+        let pipes = captureOutput ? (out: Pipe(), err: Pipe()) : nil
+        if let pipes {
+            p.standardOutput = pipes.out
+            p.standardError = pipes.err
         } else {
             p.standardOutput = FileHandle.nullDevice
             p.standardError = FileHandle.nullDevice
         }
+        defer {
+            if let pipes {
+                // Only our read ends: Process already closed the write ends after spawning.
+                try? pipes.out.fileHandleForReading.close()
+                try? pipes.err.fileHandleForReading.close()
+            }
+        }
         try p.run()
 
         let outBox = DataBox(), errBox = DataBox()
-        if captureOutput {
+        if let (out, err) = pipes {
             let group = DispatchGroup()
             group.enter()
             DispatchQueue.global().async {
