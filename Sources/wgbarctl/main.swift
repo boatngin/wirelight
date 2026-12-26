@@ -7,7 +7,7 @@ func fail(_ msg: String) -> Never {
 }
 
 /// Bumped by release-please together with the app version.
-let version = "0.5.0" // x-release-please-version
+let version = "0.6.0" // x-release-please-version
 
 let usage = """
 usage: wgbarctl ping
