@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <title>Wirelight for macOS</title>
 <meta name="description" content="A friendly menu bar client for WireGuard tunnels on macOS. Free and open source.">
 <meta property="og:type" content="website">
@@ -14,7 +15,8 @@
 <meta name="twitter:image" content="https://boatngin.github.io/wirelight/assets/social-preview.png">
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <style>
-:root{color-scheme:dark;--bg:#0b0b0c;--fg:#f2f2f2;--muted:#9a9a9a;--card:#151517;--line:rgba(255,255,255,.08);--accent:#fff;--accent-fg:#000;--code:#1d1d20}
+:root{color-scheme:light dark;--bg:#fafafa;--fg:#111;--muted:#5c5c5c;--card:#fff;--line:rgba(0,0,0,.08);--accent:#111;--accent-fg:#fff;--code:#f1f1f1;--shot-line:transparent}
+@media (prefers-color-scheme:dark){:root{--bg:#0b0b0c;--fg:#f2f2f2;--muted:#9a9a9a;--card:#151517;--line:rgba(255,255,255,.08);--accent:#fff;--accent-fg:#000;--code:#1d1d20;--shot-line:rgba(255,255,255,.16)}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
 main{max-width:880px;margin:0 auto;padding:56px 16px 80px}
@@ -28,7 +30,7 @@ h1{font-size:44px;line-height:1.1;margin:16px 0 8px;letter-spacing:-.02em}
 .btn.ghost{color:var(--fg);background:var(--card)}
 .meta{color:var(--muted);font-size:13px;margin-top:12px}
 .shots{display:flex;gap:16px;justify-content:center;align-items:flex-start;margin:48px 0 0;flex-wrap:wrap}
-.shots img{border-radius:14px;border:1px solid var(--line);box-shadow:0 12px 40px rgba(0,0,0,.18);max-width:100%;height:auto}
+.shots img{border-radius:14px;border:1px solid var(--shot-line);box-shadow:0 12px 40px rgba(0,0,0,.18);max-width:100%;height:auto}
 .shots .menu{width:280px}
 .shots .dash{width:520px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:56px 0}
