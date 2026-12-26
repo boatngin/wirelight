@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.6.0](https://github.com/boatngin/wirelight/compare/v0.5.0...v0.6.0) (2026-12-26)
+
+
+### Features
+
+* **cli:** add wgbarctl help and --version ([#78](https://github.com/boatngin/wirelight/issues/78)) ([08d1a08](https://github.com/boatngin/wirelight/commit/08d1a08ee5b1a678c1c7cecbff9fb4c07f66ba61))
+* **site:** follow the system light and dark theme ([#86](https://github.com/boatngin/wirelight/issues/86)) ([fb84f84](https://github.com/boatngin/wirelight/commit/fb84f846a97be84b72638375e0d33c40660df4f6)), refs [#72](https://github.com/boatngin/wirelight/issues/72)
+
+
+### Bug Fixes
+
+* helper fd leak ("cannot identify the calling process") and menu window not shrinking ([#85](https://github.com/boatngin/wirelight/issues/85)) ([247dbd2](https://github.com/boatngin/wirelight/commit/247dbd22f1619523f9f242d3c4b2accd94725e8e))
+* **installer:** remove the zsh completion on uninstall ([#77](https://github.com/boatngin/wirelight/issues/77)) ([dcd155a](https://github.com/boatngin/wirelight/commit/dcd155a7614aa064fbde5655b5acfac1d095521b))
+
 ## [0.5.0](https://github.com/boatngin/wirelight/compare/v0.4.2...v0.5.0) (2026-12-12)
 
 
