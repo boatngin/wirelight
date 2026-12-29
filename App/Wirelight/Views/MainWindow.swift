@@ -2,61 +2,43 @@ import AppKit
 import SwiftUI
 import WGCore
 
-enum SidebarItem: String, CaseIterable, Identifiable {
-    case all, active, favorites, shared, chains, headsUp, places, doctor, toolbox, create, importConfig, settings, log
-    var id: String { rawValue }
+/// Everything the dashboard window can show.
+enum SidebarItem: Hashable {
+    case overview, tunnel(String), places, chains, shared, doctor, toolbox, log, settings, create, importConfig
+
+    static let network: [SidebarItem] = [.places, .chains, .shared]
+    static let tools: [SidebarItem] = [.doctor, .toolbox, .log, .settings]
+    static let pages: [SidebarItem] = [.overview, .create, .importConfig] + network + tools
 
     var title: String {
         switch self {
-        case .all: return "All Tunnels"
-        case .active: return "Active"
-        case .favorites: return "Favorites"
-        case .shared: return "Shared"
-        case .chains: return "Multi-hop"
-        case .headsUp: return "Heads-up"
+        case .overview: return "Overview"
+        case let .tunnel(name): return name
         case .places: return "Places"
+        case .chains: return "Multi-hop"
+        case .shared: return "Shared"
         case .doctor: return "Network Doctor"
         case .toolbox: return "Toolbox"
-        case .create: return "New Tunnel"
-        case .importConfig: return "Import"
-        case .settings: return "Settings"
         case .log: return "Log"
+        case .settings: return "Settings"
+        case .create: return "New tunnel"
+        case .importConfig: return "Import"
         }
     }
 
     var icon: String {
         switch self {
-        case .all: return "list.bullet"
-        case .active: return "bolt.fill"
-        case .favorites: return "star.fill"
-        case .shared: return "person.2.fill"
-        case .chains: return "point.3.filled.connected.trianglepath.dotted"
-        case .headsUp: return "exclamationmark.bubble"
+        case .overview: return "square.grid.2x2"
+        case .tunnel: return "circle.fill"
         case .places: return "mappin.and.ellipse"
+        case .chains: return "point.3.filled.connected.trianglepath.dotted"
+        case .shared: return "person.2"
         case .doctor: return "stethoscope"
         case .toolbox: return "wrench.and.screwdriver"
+        case .log: return "doc.text"
+        case .settings: return "gearshape"
         case .create: return "square.and.pencil"
         case .importConfig: return "square.and.arrow.down"
-        case .settings: return "gearshape"
-        case .log: return "doc.text"
-        }
-    }
-
-    var tint: Color {
-        switch self {
-        case .all: return .accentColor
-        case .active: return .green
-        case .favorites: return .yellow
-        case .shared: return .cyan
-        case .chains: return .indigo
-        case .headsUp: return .orange
-        case .places: return .pink
-        case .doctor: return .mint
-        case .toolbox: return .brown
-        case .create: return .teal
-        case .importConfig: return .purple
-        case .settings: return .secondary
-        case .log: return .blue
         }
     }
 }
@@ -64,34 +46,28 @@ enum SidebarItem: String, CaseIterable, Identifiable {
 struct MainWindow: View {
     @EnvironmentObject var store: TunnelStore
     @State private var searchText = ""
-    @Environment(\.openWindow) private var openWindow
-
 
     var body: some View {
         NavigationSplitView {
             sidebar
-                .navigationSplitViewColumnWidth(min: 180, ideal: 200)
-        } content: {
-            tunnelList
-                .navigationSplitViewColumnWidth(min: 260, ideal: 300)
+                .navigationSplitViewColumnWidth(min: 190, ideal: 220, max: 320)
         } detail: {
             detail
         }
         .toolbar {
             ToolbarItem {
                 Menu {
-                    Button("New Tunnel…") { store.openBuilder() }
-                    Button("Import Config…") { store.mainSection = .importConfig }
-                } label: { Image(systemName: "plus") }
+                    Button("New tunnel…") { store.openBuilder() }
+                    Button("Import config…") { store.mainSection = .importConfig }
+                } label: { Label("Add tunnel", systemImage: "plus") }
                     .help("New or import")
             }
         }
-        .frame(minWidth: 820, minHeight: 520)
+        .frame(minWidth: 760, minHeight: 520)
         .onAppear {
             store.windowOpen = true
             NSApp.setActivationPolicy(.regular)
             NSApp.activate(ignoringOtherApps: true)
-            if store.mainSelection == nil { store.mainSelection = store.activeProfile?.name ?? store.profiles.first?.name }
         }
         .onDisappear {
             store.windowOpen = false
@@ -101,98 +77,36 @@ struct MainWindow: View {
 
     // MARK: Sidebar
 
+    private var query: String { searchText.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var found: [TunnelProfile] {
+        query.isEmpty ? store.favoritesFirst
+            : store.favoritesFirst.filter { $0.name.localizedCaseInsensitiveContains(query) }
+    }
+
     private var sidebar: some View {
-        List(selection: Binding(get: { store.mainSection }, set: { item in
-            // The sidebar entry always means "new"; editing is opened from a tunnel.
-            if item == .create { store.openBuilder() } else { store.mainSection = item }
-        })) {
-            ForEach(SidebarItem.allCases) { item in
-                HStack {
-                    Label {
-                        Text(item.title)
-                    } icon: {
-                        Image(systemName: item.icon).foregroundStyle(item.tint)
-                    }
-                    Spacer()
-                    if item == .active && store.isConnected {
-                        countBadge(store.activeNames.count, .green)
-                    }
-                    if item == .headsUp {
-                        let n = store.profiles.reduce(0) { $0 + store.notices(for: $1.name).count }
-                        if n > 0 { countBadge(n, .orange) }
-                    }
+        // Clicking empty space clears a List's selection; the window always shows a page, so ignore that.
+        List(selection: Binding<SidebarItem?>(get: { store.mainSection }, set: { if let item = $0 { store.mainSection = item } })) {
+            // The tag goes last: a badge outside it keeps the row from showing as selected.
+            Label(SidebarItem.overview.title, systemImage: SidebarItem.overview.icon)
+                .badge(store.profiles.reduce(0) { $0 + store.notices(for: $1.name).count })
+                .tag(SidebarItem.overview)
+            Section("Tunnels") {
+                ForEach(found) { p in
+                    TunnelSidebarRow(profile: p).tag(SidebarItem.tunnel(p.name))
                 }
-                .tag(item)
+                if found.isEmpty {
+                    Text(query.isEmpty ? "No tunnels yet" : "No tunnels match").foregroundStyle(.secondary)
+                }
             }
+            Section("Network") { ForEach(SidebarItem.network, id: \.self, content: row) }
+            Section("Tools") { ForEach(SidebarItem.tools, id: \.self, content: row) }
         }
         .listStyle(.sidebar)
+        .searchable(text: $searchText, placement: .sidebar, prompt: "Search tunnels")
     }
 
-    private func countBadge(_ n: Int, _ color: Color) -> some View {
-        Text("\(n)")
-            .font(.system(size: 11, weight: .bold))
-            .foregroundStyle(.white)
-            .frame(minWidth: 18, minHeight: 18)
-            .background(Capsule().fill(color))
-    }
-
-    // MARK: List
-
-    private var filtered: [TunnelProfile] {
-        let sectionFiltered: [TunnelProfile]
-        switch store.mainSection {
-        case .active: sectionFiltered = store.profiles.filter { store.isActive($0.name) }
-        case .favorites: sectionFiltered = store.profiles.filter(\.favorite)
-        default: sectionFiltered = store.profiles
-        }
-        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !query.isEmpty else { return sectionFiltered }
-        return sectionFiltered.filter { $0.name.localizedCaseInsensitiveContains(query) }
-    }
-
-    @ViewBuilder
-    private var tunnelList: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .center) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text((store.mainSection ?? .all).title).font(.headline)
-                    Text("\(store.profiles.count) tunnel\(store.profiles.count == 1 ? "" : "s"), \(store.activeNames.count) active")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-                Spacer()
-                BulkActions()
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
-
-            if filtered.isEmpty {
-                VStack(spacing: 10) {
-                    Image(systemName: "dot.radiowaves.left.and.right").font(.system(size: 30)).foregroundStyle(.secondary)
-                    Text(store.profiles.isEmpty ? "Import a .conf file to add your first tunnel" : (searchText.isEmpty ? "Nothing here" : "No tunnels match"))
-                        .foregroundStyle(.secondary)
-                    if store.profiles.isEmpty {
-                        HStack {
-                            Button("New tunnel") { store.openBuilder() }
-                            Button("Import config") { store.mainSection = .importConfig }
-                        }
-                    }
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
-                ScrollView {
-                    VStack(spacing: 6) {
-                        ForEach(filtered) { p in
-                            TunnelCard(profile: p, selected: store.mainSelection == p.name)
-                                .onTapGesture { store.mainSelection = p.name }
-                        }
-                    }
-                    .padding(.horizontal, 12)
-                    .padding(.bottom, 12)
-                }
-            }
-        }
-        .searchable(text: $searchText, prompt: "Search tunnels")
+    private func row(_ item: SidebarItem) -> some View {
+        Label(item.title, systemImage: item.icon).tag(item)
     }
 
     // MARK: Detail
@@ -208,8 +122,6 @@ struct MainWindow: View {
             SharedView()
         case .chains:
             ChainsView()
-        case .headsUp:
-            HeadsUpView()
         case .places:
             PlacesView()
         case .doctor:
@@ -224,82 +136,72 @@ struct MainWindow: View {
                 .frame(maxWidth: 520)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 .padding(.top, 24)
-        default:
-            if let name = store.mainSelection, let profile = store.profile(name) {
-                TunnelDetailView(profile: profile)
+        case let .tunnel(name):
+            if let profile = store.profile(name) {
+                // A new identity per tunnel, so one tunnel's test result never shows on another.
+                TunnelDetailView(profile: profile).id(name)
             } else {
-                Text("Select a tunnel").foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                OverviewView()
             }
+        case .overview:
+            OverviewView()
         }
     }
 }
 
-// MARK: - Tunnel card
-
-struct TunnelCard: View {
+/// One tunnel in the sidebar: status dot, name, favorite star.
+private struct TunnelSidebarRow: View {
     @EnvironmentObject var store: TunnelStore
     let profile: TunnelProfile
-    let selected: Bool
-    @State private var hovering = false
-
-    private var isActive: Bool { store.isActive(profile.name) }
-    private var busy: Bool { store.isBusy(profile.name) }
-    private var accent: Color { StatusStyle.color(store, profile.name) }
 
     var body: some View {
-        HStack(spacing: 10) {
-            PingBadge(color: accent, animating: isActive || busy, fast: busy)
-                .frame(width: 30, height: 30)
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 4) {
-                    Text(profile.name).font(.system(size: 13, weight: .semibold))
-                    if profile.favorite { Image(systemName: "star.fill").font(.system(size: 9)).foregroundStyle(.yellow) }
-                }
-                HStack(spacing: 6) {
-                    Text(profile.endpoint ?? "no endpoint")
-                        .font(.system(size: 11, design: .monospaced))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                    if let q = store.qualitySummary(profile.name), q.grade != .unknown {
-                        Text(q.grade.rawValue)
-                            .font(.system(size: 9, weight: .bold))
-                            .padding(.horizontal, 5).padding(.vertical, 1)
-                            .background(Capsule().fill(q.grade.color.opacity(0.18)))
-                            .foregroundStyle(q.grade.color)
-                    }
-                }
-                Text(busy ? (isActive ? "Disconnecting…" : "Connecting…")
-                     : store.failures[profile.name] != nil ? "Couldn't connect"
-                     : isActive ? (store.isSilent(profile.name) ? "No answer from server"
-                                   : store.isStale(profile.name) ? "No recent handshake" : "Connected") : "Disconnected")
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(isActive || store.failures[profile.name] != nil ? accent : .secondary)
+        Label {
+            HStack(spacing: 4) {
+                Text(profile.name).lineLimit(1)
+                if profile.favorite { Image(systemName: "star.fill").font(.system(size: 8)).foregroundStyle(.yellow) }
             }
-            Spacer(minLength: 6)
-            if isActive {
-                Sparkline(samples: store.samples(profile.name), color: accent).frame(width: 48, height: 20)
-            }
-            Toggle("", isOn: Binding(
-                get: { isActive },
-                set: { on in Task { on ? await store.connect(profile.name) : await store.disconnect(profile.name) } }))
-                .toggleStyle(.switch)
-                .controlSize(.small)
-                .labelsHidden()
-                .disabled(busy || !store.helperReachable)
+        } icon: {
+            Image(systemName: store.failures[profile.name] != nil ? "exclamationmark.circle.fill"
+                  : store.isActive(profile.name) ? "circle.fill" : "circle")
+                .font(.system(size: 9))
+                .foregroundStyle(StatusStyle.color(store, profile.name))
         }
-        .padding(10)
-        .card(tint: selected ? .accentColor : (hovering ? .primary : nil), radius: 12)
-        .contentShape(Rectangle())
-        .onHover { hovering = $0 }
-        .contextMenu {
-            Button(profile.favorite ? "Unfavorite" : "Favorite") { store.toggleFavorite(profile.name) }
-            Button("Edit…") { store.openBuilder(edit: profile.name) }
-            Button("Duplicate") { store.duplicate(profile.name) }
-            Button(isActive ? "Disconnect" : "Connect") {
-                Task { isActive ? await store.disconnect(profile.name) : await store.connect(profile.name) }
-            }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(profile.name), \(StatusStyle.text(store, profile.name))")
+        .contextMenu { TunnelMenu(profile: profile) }
+    }
+}
+
+/// Right-click actions for a tunnel, shared by the sidebar and the Overview cards.
+struct TunnelMenu: View {
+    @EnvironmentObject var store: TunnelStore
+    let profile: TunnelProfile
+
+    var body: some View {
+        let isActive = store.isActive(profile.name)
+        Button(isActive ? "Disconnect" : "Connect") {
+            Task { isActive ? await store.disconnect(profile.name) : await store.connect(profile.name) }
         }
+        .disabled(store.isBusy(profile.name) || !store.helperReachable)
+        Divider()
+        Button(profile.favorite ? "Unfavorite" : "Favorite") { store.toggleFavorite(profile.name) }
+        Button("Edit…") { store.openBuilder(edit: profile.name) }
+        Button("Duplicate") { store.duplicate(profile.name) }
+    }
+}
+
+/// The on/off switch for one tunnel. The title is hidden but read by VoiceOver.
+struct TunnelSwitch: View {
+    @EnvironmentObject var store: TunnelStore
+    let name: String
+
+    var body: some View {
+        Toggle(name, isOn: Binding(
+            get: { store.isActive(name) },
+            set: { on in Task { on ? await store.connect(name) : await store.disconnect(name) } }))
+            .toggleStyle(.switch)
+            .labelsHidden()
+            .disabled(store.isBusy(name) || !store.helperReachable)
     }
 }
 
@@ -328,4 +230,3 @@ struct BulkActions: View {
         .disabled(store.busy || !store.helperReachable)
     }
 }
-

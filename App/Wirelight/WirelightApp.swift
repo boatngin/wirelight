@@ -23,7 +23,12 @@ struct WirelightApp: App {
             MainWindow()
                 .environmentObject(store)
         }
-        .defaultSize(width: 1100, height: 700)
+        .defaultSize(width: 1000, height: 720)
+        .commands {
+            CommandGroup(replacing: .appSettings) {
+                Button("Settings…") { store.mainSection = .settings }.keyboardShortcut(",")
+            }
+        }
 
         // Demo-only window that hosts the dropdown so it can be screenshotted.
         Window("Menu preview", id: "menu-preview") {

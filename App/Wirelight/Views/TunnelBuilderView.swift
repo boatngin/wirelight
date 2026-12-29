@@ -350,7 +350,7 @@ struct TunnelBuilderView: View {
             if let error { Text(error).font(.system(size: 12)).foregroundStyle(.red) }
             if saved { Label("Saved", systemImage: "checkmark.circle.fill").foregroundStyle(.green).font(.system(size: 12)) }
             Spacer()
-            Button("Cancel") { store.mainSection = .all }.keyboardShortcut(.cancelAction)
+            Button("Cancel") { store.closeBuilder() }.keyboardShortcut(.cancelAction)
             Button(editing == nil ? "Create" : "Save") { Task { await save() } }
                 .keyboardShortcut(.defaultAction)
                 .disabled(!canSave)
@@ -384,8 +384,7 @@ struct TunnelBuilderView: View {
                 saved = true
             } else {
                 try store.importConfig(name: name, text: body)
-                store.mainSelection = name
-                store.mainSection = .all
+                store.mainSection = .tunnel(name)
             }
         } catch {
             self.error = String(describing: error)

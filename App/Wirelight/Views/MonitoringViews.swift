@@ -78,51 +78,6 @@ struct QualityCard: View {
     }
 }
 
-/// Everything that needs attention, across all tunnels: live problems first, then config advice.
-struct HeadsUpView: View {
-    @EnvironmentObject var store: TunnelStore
-
-    private var withNotices: [String] { store.profiles.map(\.name).filter { !store.notices(for: $0).isEmpty } }
-    private func configIssues(_ name: String) -> [ConfigIssue] {
-        store.configText(name).map(ConfigLint.check)?.filter { $0.severity != .tip } ?? []
-    }
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Heads-up").font(.title2.weight(.semibold))
-                    Text("Live problems with a fix, then advice from each tunnel's config.")
-                        .font(.system(size: 12)).foregroundStyle(.secondary)
-                }
-                if withNotices.isEmpty {
-                    Label("Nothing needs attention right now.", systemImage: "checkmark.seal.fill")
-                        .foregroundStyle(.green).font(.system(size: 13))
-                        .padding(12).frame(maxWidth: .infinity, alignment: .leading).card()
-                } else {
-                    HealthStrip(names: withNotices)
-                }
-                ForEach(store.profiles) { p in
-                    let issues = configIssues(p.name)
-                    if !issues.isEmpty {
-                        VStack(alignment: .leading, spacing: 6) {
-                            HStack {
-                                Text(p.name).font(.system(size: 13, weight: .semibold))
-                                Spacer()
-                                Button("Open in editor") { store.openBuilder(edit: p.name) }.controlSize(.small)
-                            }
-                            ChecksList(issues: issues)
-                        }
-                    }
-                }
-            }
-            .padding(20)
-            .frame(maxWidth: 680)
-            .frame(maxWidth: .infinity)
-        }
-    }
-}
-
 /// The event log with search, an errors-only filter, copy and clear.
 struct LogView: View {
     @EnvironmentObject var store: TunnelStore

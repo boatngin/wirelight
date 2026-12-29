@@ -143,12 +143,17 @@ final class TunnelStore: ObservableObject {
     @Published private(set) var statuses: [String: TunnelStatus] = [:]
     /// Traffic per connected tunnel over the last 60 seconds.
     @Published private(set) var traffic: [String: [TrafficSample]] = [:]
+    /// Last hour of traffic per tunnel, kept across reconnects.
+    @Published private(set) var history: [String: TrafficHistory] = [:]
+    /// All tunnels together. A multi-hop exit is left out: its hop already carries those bytes.
+    /// shortcut: `viaOf` is lost when the app restarts, so a chain left up counts twice until it
+    /// reconnects; fix by having the helper report each tunnel's hop.
+    @Published private(set) var totalTraffic: [TrafficSample] = []
+    @Published private(set) var totalHistory = TrafficHistory()
     @Published private(set) var since: [String: Date] = [:]
     @Published private(set) var log: [LogEntry] = []
     /// Which page the dashboard window shows (set by menu shortcuts too).
-    @Published var mainSection: SidebarItem? = .all
-    /// Tunnel selected in the dashboard list.
-    @Published var mainSelection: String?
+    @Published var mainSection: SidebarItem = .overview
     @Published var places: [Place] = []
     /// The Place currently applied (first match for the current network).
     @Published var activePlace: Place?
@@ -194,6 +199,10 @@ final class TunnelStore: ObservableObject {
         builderSession += 1
         mainSection = .create
     }
+
+    /// Leaves the builder for the tunnel that was being edited, or the Overview.
+    func closeBuilder() { mainSection = builderTarget.map { .tunnel($0) } ?? .overview }
+
     /// Parsed configs cached from the Keychain (avoid reading it on every render).
     @Published private(set) var configs: [String: WGConfig] = [:]
     /// Main window open → poll as fast as when the menu is open.
@@ -229,10 +238,13 @@ final class TunnelStore: ObservableObject {
     private let pathMonitor = NWPathMonitor()
     private let hotKey = GlobalHotKey()
     private let locationManager = CLLocationManager()
-    private var lastPathSignature: String?
+    /// Changes whenever the network does; the Overview reloads its network line on it.
+    @Published private(set) var lastPathSignature: String?
     private var lastNetwork: NetworkSnapshot?
     /// Wired Ethernet interface names from the last network path update.
     private var wiredInterfaces: [String] = []
+    /// The Wi-Fi or Ethernet interface macOS prefers right now; nil when offline.
+    private var primaryInterface: NWInterface?
     private var wakeObserver: NSObjectProtocol?
     private var notifiedStale: Set<String> = []
 
@@ -298,10 +310,12 @@ final class TunnelStore: ObservableObject {
             let sig = "\(path.status)|" + path.availableInterfaces.map(\.name).joined(separator: ",")
                 + "|" + LocalAddresses.current().joined(separator: ",")
             let wired = path.availableInterfaces.filter { $0.type == .wiredEthernet }.map(\.name)
+            let primary = path.availableInterfaces.first { $0.type == .wifi || $0.type == .wiredEthernet }
             Task { @MainActor in
                 guard let self else { return }
                 defer { self.lastPathSignature = sig }
                 self.wiredInterfaces = wired
+                self.primaryInterface = primary
                 if let last = self.lastPathSignature, last != sig, path.status == .satisfied {
                     await self.helperRefresh(reason: "network change")
                 }
@@ -326,6 +340,8 @@ final class TunnelStore: ObservableObject {
     func connectedSince(_ name: String) -> Date? { since[name] }
     /// Connected tunnels in list order.
     var activeNames: [String] { profiles.map(\.name).filter(isActive) }
+    /// Dashboard order: favorites first, otherwise as added.
+    var favoritesFirst: [TunnelProfile] { profiles.filter(\.favorite) + profiles.filter { !$0.favorite } }
 
     /// The tunnel the menu hero shows: the selected one if it is up, else the first one up.
     var active: TunnelStatus? {
@@ -610,7 +626,7 @@ final class TunnelStore: ObservableObject {
                 profiles[i].routeAll = source.routeAll
                 saveProfiles()
             }
-            mainSelection = candidate
+            mainSection = .tunnel(candidate)
             addLog("Duplicated \(name) as \(candidate)")
             return
         }
@@ -638,6 +654,8 @@ final class TunnelStore: ObservableObject {
         profiles.removeAll { $0.name == name }
         saveProfiles()
         if selectedName == name { selectedName = profiles.first?.name }
+        history[name] = nil
+        if mainSection == .tunnel(name) { mainSection = .overview }
     }
 
     func rename(_ oldName: String, to newName: String) throws {
@@ -645,18 +663,18 @@ final class TunnelStore: ObservableObject {
         guard Validation.isValidTunnelName(newName) else { throw StoreError.invalidName }
         guard profile(newName) == nil else { throw StoreError.duplicateName(newName) }
         guard !isActive(oldName) else { throw StoreError.activeTunnel(oldName) }
-        if !Self.isDemo {
-            guard let text = KeychainStore.load(oldName) else { throw StoreError.missingConfig(oldName) }
-            try KeychainStore.save(text, account: newName)
-            KeychainStore.delete(oldName)
-            if let cfg = configs.removeValue(forKey: oldName) { configs[newName] = cfg }
-        }
+        guard let text = KeychainStore.load(oldName) else { throw StoreError.missingConfig(oldName) }
+        try KeychainStore.save(text, account: newName)
+        KeychainStore.delete(oldName)
+        if let cfg = configs.removeValue(forKey: oldName) { configs[newName] = cfg }
         if let i = profiles.firstIndex(where: { $0.name == oldName }) {
             profiles[i].name = newName
             saveProfiles()
         }
         if selectedName == oldName { selectedName = newName }
-        if mainSelection == oldName { mainSelection = newName }
+        history[newName] = history.removeValue(forKey: oldName)
+        if mainSection == .tunnel(oldName) { mainSection = .tunnel(newName) }
+        if builderTarget == oldName { builderTarget = newName }
         addLog("Renamed \(oldName) to \(newName)")
     }
 
@@ -728,6 +746,17 @@ final class TunnelStore: ObservableObject {
 
     func currentNetwork() -> NetworkSnapshot {
         NetworkSnapshot(wifiSSID: currentSSID(), ethernetAddresses: LocalAddresses.addresses(on: wiredInterfaces))
+    }
+
+    /// The Overview's network line: which network, this Mac's address on it, and the DNS in use.
+    func networkSummary() async -> (icon: String, text: String) {
+        if Self.isDemo { return ("wifi", "HomeWiFi · 192.168.1.20 · DNS 9.9.9.9") }
+        guard let net = primaryInterface else { return ("wifi.slash", "No network") }
+        let wifi = net.type == .wifi
+        let address = LocalAddresses.addresses(on: [net.name]).first { !$0.contains(":") }
+        let dns = await NetworkDoctor.systemNameservers().first.map { "DNS \($0)" }
+        return (wifi ? "wifi" : "cable.connector",
+                [wifi ? currentSSID() ?? "Wi-Fi" : "Ethernet", address, dns].compactMap { $0 }.joined(separator: " · "))
     }
 
     /// The rule (index, or nil for "otherwise") that applies to a tunnel on the current network.
@@ -948,6 +977,7 @@ final class TunnelStore: ObservableObject {
             if expectedDown.contains(gone) { viaOf[gone] = nil }
             if !expectedDown.contains(gone), helperReachable, profile(gone) != nil { connectionLost(gone) }
         }
+        var total: (rx: UInt64, tx: UInt64, seconds: Double) = (0, 0, 0)
         for (name, st) in next {
             if since[name] == nil { since[name] = now }
             guard let peer = st.peers.first else { continue }
@@ -960,10 +990,21 @@ final class TunnelStore: ObservableObject {
                                               tx: Double(peer.txBytes - last.tx) / dt))
                     list.removeAll { now.timeIntervalSince($0.date) > 60 }
                     traffic[name] = list
+                    let (rx, tx) = (peer.rxBytes - last.rx, peer.txBytes - last.tx)
+                    history[name, default: TrafficHistory()].add(rx: rx, tx: tx, seconds: dt, at: now)
+                    if viaOf[name].flatMap({ next[$0] }) == nil {
+                        total = (total.rx + rx, total.tx + tx, max(total.seconds, dt))
+                    }
                 }
             }
             lastCounters[name] = (now, peer.rxBytes, peer.txBytes)
         }
+        if total.seconds > 0 {
+            totalTraffic.append(TrafficSample(date: now, rx: Double(total.rx) / total.seconds,
+                                              tx: Double(total.tx) / total.seconds))
+            totalHistory.add(rx: total.rx, tx: total.tx, seconds: total.seconds, at: now)
+        }
+        totalTraffic.removeAll { now.timeIntervalSince($0.date) > 60 }
         statuses = next
     }
 
@@ -989,6 +1030,7 @@ final class TunnelStore: ObservableObject {
             PersistentKeepalive = 25
             """
             if let cfg = try? WGConfig(parsing: text) { configs[d.0] = cfg }
+            try? KeychainStore.save(text, account: d.0)
             profiles.append(TunnelProfile(name: d.0, endpoint: d.1, addresses: [d.2], favorite: i == 0,
                                           createdAt: Date().addingTimeInterval(-86400 * Double(30 - i * 7))))
         }
@@ -1002,10 +1044,9 @@ final class TunnelStore: ObservableObject {
         profiles[0].otherwise = .connect
         profiles[0].excludedCIDRs = ["192.168.1.50/32"]
         selectedName = "home"
-        mainSelection = "home"
-        // WIRELIGHT_DEMO_SECTION=create (etc.) opens that dashboard page for screenshots.
-        if let page = ProcessInfo.processInfo.environment["WIRELIGHT_DEMO_SECTION"].flatMap(SidebarItem.init) {
-            mainSection = page
+        // WIRELIGHT_DEMO_SECTION=places (etc., or a tunnel name) opens that dashboard page for screenshots.
+        if let page = ProcessInfo.processInfo.environment["WIRELIGHT_DEMO_SECTION"] {
+            mainSection = SidebarItem.pages.first { "\($0)" == page } ?? .tunnel(page)
         }
         let now = Date()
         let demoSamples: [TrafficSample] = (0..<30).map { i in
@@ -1028,6 +1069,14 @@ final class TunnelStore: ObservableObject {
                        rxBytes: 52_300_000, txBytes: 8_900_000, allowedIPs: ["10.20.0.0/16"])])
         traffic["office"] = demoSamples.map { TrafficSample(date: $0.date, rx: $0.rx * 0.2, tx: $0.tx * 0.3) }
         since["office"] = now.addingTimeInterval(-1800)
+        totalTraffic = demoSamples
+        for i in 0..<120 {
+            let t = Double(i)
+            let rx = UInt64(max(0, 5_000_000 + 4_000_000 * sin(t / 9) + 1_500_000 * sin(t * 1.3)))
+            let date = now.addingTimeInterval((t - 119) * 30)
+            totalHistory.add(rx: rx, tx: rx / 4, seconds: 30, at: date)
+            history["home", default: TrafficHistory()].add(rx: rx, tx: rx / 4, seconds: 30, at: date)
+        }
         profiles[2].engine = .amneziawg
         failures["tokyo-vps"] = "wireguard-go failed: control socket for utun9 did not appear"
         quality.enabled = true
