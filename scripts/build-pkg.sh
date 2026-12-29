@@ -52,13 +52,18 @@ install -d "$ROOT/Library/PrivilegedHelperTools/wirelight-tools"
 install -m 755 "$OUT/wg-tools/wg" "$OUT/wg-tools/wireguard-go" "$OUT/wg-tools/awg" "$OUT/wg-tools/amneziawg-go" \
     "$ROOT/Library/PrivilegedHelperTools/wirelight-tools/"
 install -m 644 "$OUT/wg-tools/VERSIONS" "$ROOT/Library/PrivilegedHelperTools/wirelight-tools/"
-install -m 755 "$BIN/wgbarctl" "$ROOT/usr/local/bin/"
+# The helper only answers a signed wgbarctl that no user can replace. The linker leaves the Intel
+# slice unsigned, and Homebrew on Intel owns /usr/local/bin, so the real file lives with the tools.
+TOOLS=/Library/PrivilegedHelperTools/wirelight-tools
+install -m 755 "$BIN/wgbarctl" "$ROOT$TOOLS/"
+codesign --force -s "${APP_SIGN_IDENTITY:--}" -i wgbarctl "$ROOT$TOOLS/wgbarctl"
 install -m 644 completions/_wgbarctl "$ROOT/usr/local/share/zsh/site-functions/"
 install -m 644 scripts/io.github.boatngin.wirelight.helper.plist "$ROOT/Library/LaunchDaemons/"
 install -m 755 installer/uninstall.sh "$ROOT/usr/local/share/wirelight/uninstall.sh"
 cp LICENSE "$ROOT/usr/local/share/wirelight/LICENSE"
 
 xattr -cr "$ROOT"
+ln -s "$TOOLS/wgbarctl" "$ROOT/usr/local/bin/wgbarctl"   # after xattr, which would follow the link
 
 # Keep the app in /Applications even if another copy exists elsewhere.
 pkgbuild --analyze --root "$ROOT" "$OUT/components.plist" >/dev/null
