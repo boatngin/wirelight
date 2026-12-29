@@ -58,12 +58,32 @@ sudo /usr/local/share/wirelight/uninstall.sh
 | จุดกลางทึบ มีวงคลื่นนิ่ง 2 วง | เชื่อมต่ออยู่ |
 | จุดกลางกลวง มีวงคลื่นนิ่ง | handshake หายไปนานเกิน 3 นาที |
 
+## การใช้งาน
+
+- เปิด tunnel พร้อมกันได้หลายตัว แต่ละตัวมีสวิตช์ของตัวเอง แต่ tunnel ที่ route ทราฟฟิกทั้งหมด (route-all) เปิดได้ทีละตัวเท่านั้น ถ้าเปิดตัวที่สอง ตัวแรกจะถูกตัดการเชื่อมต่อ
+- **Favorites on** จะเชื่อมต่อ tunnel ที่ตั้งเป็นรายการโปรดทุกตัว ส่วน **All off** จะตัดการเชื่อมต่อทั้งหมด
+- ปิดแอปแล้ว tunnel ยังทำงานต่อโดยตั้งใจ เปิดแอปขึ้นมาใหม่ แอปจะรับสถานะปัจจุบันกลับมาแสดง
+- ไม่รองรับ scripting hook (`PreUp`, `PostUp`, `PreDown`, `PostDown`) ไฟล์ config ที่ใช้ hook เหล่านี้จะถูกปฏิเสธ
+
+### บรรทัดคำสั่ง
+
+```bash
+wgbarctl ping                    # เช็คว่า helper ตอบสนองหรือไม่
+wgbarctl status                  # แสดงสถานะ tunnel ปัจจุบัน
+wgbarctl up <name> <file.conf>   # เปิด tunnel จากไฟล์ config
+wgbarctl down <name>             # ปิด tunnel ตามชื่อ
+wgbarctl refresh                 # รีเฟรชสถานะจาก helper
+```
+
+คำสั่ง `doctor`, `lint`, `help` และ `--version` ดูได้ในหัวข้อติดตั้งด้านบน
+
 ## แก้ปัญหา
 
 | อาการ | วิธีแก้ |
 |---|---|
 | แอปขึ้นแถบ "Helper not running" | ติดตั้ง pkg ใหม่ หรือรัน `sudo launchctl kickstart -k system/io.github.boatngin.wirelight.helper` |
 | ไม่มี handshake | เช็ค endpoint, port forward และ firewall ฝั่ง server ลองรัน `sudo wg-quick up file.conf` เพื่อแยกว่าปัญหาอยู่ที่แอปหรือที่ config |
+| ชนกับ `wg-quick` | รัน `wg-quick down` ก่อนใช้ Wirelight |
 | DNS ไม่คืนค่าเดิม | helper เก็บค่าเดิมไว้ที่ `/Library/Application Support/WGBar/state/` และจะคืนค่าให้ตอน start รอบถัดไป |
 
 ดู log ของ helper:
