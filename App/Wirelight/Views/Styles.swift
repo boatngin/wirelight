@@ -53,6 +53,18 @@ enum StatusStyle {
         return store.isStale(name) ? .orange : .green
     }
 
+    /// The same states in words.
+    @MainActor static func text(_ store: TunnelStore, _ name: String) -> String {
+        let isActive = store.isActive(name)
+        if !store.helperReachable { return "Helper not running" }
+        if store.isBusy(name) { return isActive ? "Disconnecting…" : "Connecting…" }
+        if isActive {
+            return store.isSilent(name) ? "No answer from server" : store.isStale(name) ? "No recent handshake" : "Connected"
+        }
+        if store.failures[name] != nil { return "Couldn't connect" }
+        return store.lost.contains(name) ? "Connection lost, reconnecting" : "Disconnected"
+    }
+
     static func color(connected: Bool, stale: Bool) -> Color {
         guard connected else { return .secondary }
         return stale ? .orange : .green

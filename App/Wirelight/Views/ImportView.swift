@@ -45,7 +45,7 @@ struct ImportView: View {
             }
             HStack {
                 Spacer()
-                Button("Cancel") { reset(); store.mainSection = .all }.keyboardShortcut(.cancelAction)
+                Button("Cancel") { reset(); store.mainSection = .overview }.keyboardShortcut(.cancelAction)
                 Button("Import", action: doImport)
                     .keyboardShortcut(.defaultAction)
                     .disabled(text == nil || !Validation.isValidTunnelName(name))
@@ -154,8 +154,7 @@ struct ImportView: View {
             try store.importConfig(name: name, text: text)
             let imported = name
             reset()
-            store.mainSelection = imported
-            store.mainSection = .all
+            store.mainSection = .tunnel(imported)
         } catch {
             self.error = String(describing: error)
         }

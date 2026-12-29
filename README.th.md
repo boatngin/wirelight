@@ -7,18 +7,18 @@
 <p align="center">
   <img src="docs/assets/screenshots/menu.png" width="300" alt="เมนู Wirelight บน menu bar">
   &nbsp;&nbsp;
-  <img src="docs/assets/screenshots/dashboard.png" width="520" alt="หน้าต่าง Dashboard ของ Wirelight">
+  <img src="docs/assets/screenshots/dashboard.png" width="520" alt="หน้า Overview ของ Wirelight ต่ออยู่ 2 จาก 3 tunnel มีสวิตช์ของแต่ละ tunnel และกราฟ traffic">
 </p>
 
 ## ความสามารถ
 
 - **Dashboard บน menu bar**: เปิดปิด tunnel ได้ด้วยสวิตช์เดียว ดูความเร็ว ↓↑, handshake, uptime และกราฟ traffic 60 วินาทีได้สด ๆ
-- **หน้าต่าง Dashboard**: รวม tunnel ทั้งหมด รายละเอียด, Import, Settings และ Log ไว้ที่เดียว
+- **หน้าต่าง Dashboard**: หน้า Overview บอกว่าอะไรต่ออยู่ ใช้เครือข่ายไหน มีสวิตช์ของทุก tunnel และกราฟ traffic ย้อนหลัง 1 นาทีหรือ 1 ชั่วโมง แต่ละ tunnel มีหน้าของตัวเองที่รวมสถานะสดและการตั้งค่า
 - **Split DNS**: ใช้ DNS ของ tunnel เฉพาะ domain ที่กำหนด เช่น `lan`
 - **Split tunnel exclusions**: CIDR ที่กำหนดไม่ต้องผ่าน tunnel แม้เปิด Route all traffic อยู่
 - **แจ้งเตือนเมื่อมีปัญหา**: บอก "No answer from server" ภายใน 25 วินาที, เชื่อมต่อไม่สำเร็จมีปุ่ม Retry, เตือน IPv6 รั่วพร้อมปุ่ม Block IPv6 และต่อใหม่เองเมื่อ tunnel หลุด
 - **วัดคุณภาพลิงก์** (เปิดเองได้): latency, packet loss และเกรด Good / Fair / Poor พร้อมกราฟ และ speed test กับไฟล์ HTTPS ของคุณเอง
-- **หน้า Heads-up**: รวมปัญหาทั้งหมดพร้อมวิธีแก้ และ Log ค้นหา กรอง คัดลอก ล้างได้
+- **เห็นปัญหาก่อน**: หน้า Overview รวมปัญหาทั้งหมดพร้อมวิธีแก้ และบอกว่า config ไหนควรตรวจ ส่วน Log ค้นหา กรอง คัดลอก ล้างได้
 - **ปรับหน้าตา**: ไอคอน menu bar แบบขาวดำหรือมีสีตามสถานะ และ pill แสดงสถานะข้างรอยบากจอ
 - **AmneziaWG**: config ที่มีค่า obfuscation ของ AmneziaWG จะรันบน engine AmneziaWG ที่แถมมา เลือก Automatic, WireGuard หรือ AmneziaWG ได้ทีละ tunnel
 - **แชร์ tunnel**: admin แชร์ tunnel ให้ทุก user บนเครื่องได้ helper เก็บไว้ให้ root อ่านได้คนเดียว คนอื่นเปิดปิดได้ตามที่อนุญาตโดยไม่เห็น key

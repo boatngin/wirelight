@@ -28,13 +28,13 @@
 <p align="center">
   <img src="docs/assets/screenshots/menu.png" width="300" alt="Wirelight menu bar dashboard showing a connected tunnel with live download and upload speed, handshake, uptime and a traffic chart">
   &nbsp;&nbsp;
-  <img src="docs/assets/screenshots/dashboard.png" width="520" alt="Wirelight dashboard window listing three tunnels with details, live stats and a 60-second traffic chart">
+  <img src="docs/assets/screenshots/dashboard.png" width="520" alt="Wirelight dashboard Overview with two of three tunnels connected, a link quality warning, a switch for each tunnel and a traffic chart">
 </p>
 
 ## Features
 
 - **Menu bar dashboard**: connect with one switch and watch live download and upload, handshake age, uptime and a 60-second traffic chart.
-- **Dashboard window**: every tunnel, its details, import, settings and the event log in one place.
+- **Dashboard window**: the Overview shows what's connected, the network you're on, a switch for every tunnel and traffic for the last minute or hour. Each tunnel has its own page with live stats and settings.
 - **QR code import**: drop, choose or paste a QR code image (like the ones the WireGuard mobile apps show) to import a tunnel, decoded on your Mac.
 - **Copy your public key**: the tunnel's own public key is one click away when you need to send it to a peer.
 - **Split DNS**: send only some domains (like `lan` or `corp.example`) to the tunnel's DNS.
@@ -42,7 +42,7 @@
 - **Split tunnel exclusions**: keep chosen CIDRs off the tunnel, even when routing all traffic.
 - **Route all traffic**: full-tunnel mode in one click.
 - **Link quality** (optional, off by default): latency, packet loss and a Good / Fair / Poor grade per tunnel with a chart, plus a speed test against an HTTPS file you choose.
-- **Heads-up page**: every live problem with its fix, and config advice for each tunnel. The log can be searched, filtered, copied and cleared.
+- **Problems first**: the Overview lists every live problem with its fix, and points out configs worth a check. The log can be searched, filtered, copied and cleared.
 - **Your look**: monochrome or status-colored menu bar icon, and an optional status pill beside the notch.
 - **AmneziaWG**: configs with AmneziaWG obfuscation keys run on the bundled AmneziaWG engine; pick Automatic, WireGuard or AmneziaWG per tunnel.
 - **Shared tunnels**: an administrator can share a tunnel with every user on the Mac. The helper keeps it root-only; others connect or disconnect as allowed and never see its keys.

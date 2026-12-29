@@ -1,19 +1,18 @@
 import AppKit
-import Charts
 import SwiftUI
 import WGCore
 
-/// Dashboard for one tunnel. Same visual language as the menu bar dropdown:
-/// ping hero, stat tiles, traffic card, then compact info and options cards.
+/// One tunnel: status and actions on top, then what it's doing (Live) or how it behaves (Settings).
 struct TunnelDetailView: View {
     @EnvironmentObject var store: TunnelStore
-    @Environment(\.openWindow) private var openWindow
     let profile: TunnelProfile
 
     @State private var testResult: String?
     @State private var testing = false
     @State private var speedTesting = false
     @State private var showAdvanced = false
+    @State private var showSettings = false
+    @State private var confirmDelete = false
     @State private var copiedField: String?
 
     private var isActive: Bool { store.isActive(profile.name) }
@@ -34,14 +33,22 @@ struct TunnelDetailView: View {
                         .font(.system(size: 12)).foregroundStyle(.red)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                if isActive {
-                    stats
-                    traffic
+                Picker("Page", selection: $showSettings) {
+                    Text("Live").tag(false)
+                    Text("Settings").tag(true)
                 }
-                QualityCard(name: profile.name)
-                connectionCard
-                optionsCard
-                actions
+                .pickerStyle(.segmented).labelsHidden().frame(maxWidth: 220)
+                if showSettings {
+                    optionsCard
+                    deleteRow
+                } else {
+                    if isActive {
+                        stats
+                        TrafficCard(title: "Traffic", live: samples, history: store.history[profile.name] ?? TrafficHistory())
+                    }
+                    QualityCard(name: profile.name)
+                    connectionCard
+                }
             }
             .padding(20)
             .frame(maxWidth: 680)
@@ -52,6 +59,15 @@ struct TunnelDetailView: View {
     // MARK: Hero
 
     private var hero: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            identity
+            actions
+        }
+        .padding(16)
+        .card(tint: isActive ? accent : nil, radius: 14)
+    }
+
+    private var identity: some View {
         HStack(spacing: 14) {
             PingBadge(color: accent, animating: isActive || busy, fast: busy)
                 .frame(width: 56, height: 56)
@@ -63,23 +79,15 @@ struct TunnelDetailView: View {
                 }
                 HStack(spacing: 5) {
                     Circle().fill(accent).frame(width: 7, height: 7)
-                    Text(statusText).foregroundStyle(isActive ? accent : .secondary)
+                    Text(StatusStyle.text(store, profile.name)).foregroundStyle(accent)
                 }
                 .font(.system(size: 12, weight: .medium))
                 Text(profile.endpoint ?? "no endpoint")
                     .font(.system(size: 11, design: .monospaced)).foregroundStyle(.secondary)
             }
             Spacer()
-            Toggle("", isOn: Binding(
-                get: { isActive },
-                set: { on in Task { on ? await store.connect(profile.name) : await store.disconnect(profile.name) } }))
-                .toggleStyle(.switch)
-                .controlSize(.large)
-                .labelsHidden()
-                .disabled(busy || !store.helperReachable)
+            TunnelSwitch(name: profile.name).controlSize(.large)
         }
-        .padding(16)
-        .card(tint: isActive ? accent : nil, radius: 14)
     }
 
     /// Engine pill: shows WireGuard or AmneziaWG; choosing applies on the next connect (reconnects if up).
@@ -104,17 +112,6 @@ struct TunnelDetailView: View {
         .help(needsAmnezia ? "This config has AmneziaWG keys, so it runs on AmneziaWG" : "Engine; Automatic follows the config")
     }
 
-    private var statusText: String {
-        if !store.helperReachable { return "Helper not running" }
-        if busy { return isActive ? "Disconnecting…" : "Connecting…" }
-        if isActive {
-            if store.isSilent(profile.name) { return "Connected · no answer from server" }
-            return stale ? "Connected · no recent handshake" : "Connected"
-        }
-        if store.failures[profile.name] != nil { return "Couldn't connect" }
-        return "Disconnected"
-    }
-
     // MARK: Live
 
     private var stats: some View {
@@ -132,44 +129,6 @@ struct TunnelDetailView: View {
                          sub: store.status(profile.name)?.interface ?? "")
             }
         }
-    }
-
-    private var traffic: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text("Traffic · last 60s").font(.system(size: 12, weight: .semibold))
-                Spacer()
-                legend(.green, "Down")
-                legend(.blue, "Up")
-            }
-            Chart {
-                ForEach(samples) { s in
-                    AreaMark(x: .value("t", s.date), y: .value("down", s.rx), series: .value("s", "down"))
-                        .foregroundStyle(Color.green.opacity(0.15))
-                        .interpolationMethod(.monotone)
-                    LineMark(x: .value("t", s.date), y: .value("down", s.rx), series: .value("s", "down"))
-                        .foregroundStyle(Color.green)
-                        .interpolationMethod(.monotone)
-                    LineMark(x: .value("t", s.date), y: .value("up", s.tx), series: .value("s", "up"))
-                        .foregroundStyle(Color.blue)
-                        .interpolationMethod(.monotone)
-                }
-            }
-            .chartXScale(domain: Date().addingTimeInterval(-60)...Date())
-            .chartXAxis(.hidden)
-            .chartYAxis {
-                AxisMarks(position: .trailing, values: .automatic(desiredCount: 3)) { v in
-                    AxisGridLine().foregroundStyle(Color.secondary.opacity(0.12))
-                    AxisValueLabel { if let d = v.as(Double.self) { Text(rate(d)).font(.system(size: 9, design: .monospaced)) } }
-                }
-            }
-            .frame(height: 110)
-            .overlay {
-                if samples.count < 2 { Text("Collecting…").font(.system(size: 11)).foregroundStyle(.secondary) }
-            }
-        }
-        .padding(12)
-        .card()
     }
 
     // MARK: Info
@@ -325,18 +284,16 @@ struct TunnelDetailView: View {
                         Task { testResult = await store.speedTest(); speedTesting = false }
                     }
                 }
+                if isActive {
+                    PillButton(icon: "arrow.clockwise", title: "Reconnect") {
+                        Task { await store.reconnectIfActive(profile.name) }
+                    }
+                    .disabled(busy)
+                }
+                PillButton(icon: "pencil", title: "Edit") { store.openBuilder(edit: profile.name) }
                 PillButton(icon: profile.favorite ? "star.fill" : "star",
                            title: profile.favorite ? "Unfavorite" : "Favorite") { store.toggleFavorite(profile.name) }
-                PillButton(icon: "pencil", title: "Edit") { store.openBuilder(edit: profile.name) }
-                PillButton(icon: "square.and.arrow.up", title: "Export") { exportConfig() }
-                PillButton(icon: "plus.square.on.square", title: "Duplicate") { store.duplicate(profile.name) }
-                if TunnelStore.isAdminUser {
-                    let isShared = store.sharedInfo(profile.name) != nil
-                    PillButton(icon: "person.2", title: isShared ? "Update share" : "Share") {
-                        Task { await store.share(profile.name, policy: store.sharedInfo(profile.name)?.policy ?? SharePolicy()) }
-                    }
-                    .help("Keep a root-only copy so every user on this Mac can use it (they never see the keys)")
-                }
+                moreMenu
                 Spacer()
             }
             if let testResult {
@@ -345,6 +302,40 @@ struct TunnelDetailView: View {
                     .foregroundStyle(testResult.contains("avg") || testResult.hasPrefix("Download") ? Color.green : .orange)
                     .textSelection(.enabled)
             }
+        }
+    }
+
+    private var moreMenu: some View {
+        Menu {
+            Button("Export…") { exportConfig() }
+            Button("Duplicate") { store.duplicate(profile.name) }
+            if TunnelStore.isAdminUser {
+                // Keeps a root-only copy so every user on this Mac can use it; they never see the keys.
+                Button(store.sharedInfo(profile.name) == nil ? "Share with all users on this Mac" : "Update shared copy") {
+                    Task { await store.share(profile.name, policy: store.sharedInfo(profile.name)?.policy ?? SharePolicy()) }
+                }
+            }
+        } label: { Label("More", systemImage: "ellipsis.circle").font(.system(size: 12)) }
+            .menuStyle(.borderlessButton)
+            .fixedSize()
+    }
+
+    private var deleteRow: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Delete tunnel").font(.system(size: 13))
+                Text("Removes the config and its private key from your Keychain.")
+                    .font(.system(size: 11)).foregroundStyle(.secondary)
+            }
+            Spacer()
+            Button("Delete…", role: .destructive) { confirmDelete = true }.disabled(busy)
+        }
+        .padding(14)
+        .card()
+        .confirmationDialog("Delete tunnel '\(profile.name)'?", isPresented: $confirmDelete) {
+            Button("Delete", role: .destructive) { Task { await store.delete(profile.name) } }
+        } message: {
+            Text("The config and its private key will be removed from the Keychain.")
         }
     }
 
@@ -396,13 +387,6 @@ struct TunnelDetailView: View {
         }
     }
 
-    private func legend(_ color: Color, _ text: String) -> some View {
-        HStack(spacing: 4) {
-            Circle().fill(color).frame(width: 6, height: 6)
-            Text(text).font(.system(size: 10)).foregroundStyle(.secondary)
-        }
-    }
-
     private var allowedIPs: String {
         if profile.routeAll { return "0.0.0.0/0, ::/0" }
         let ips = config?.peers.flatMap(\.allowedIPs) ?? []
@@ -436,31 +420,6 @@ struct TunnelDetailView: View {
             store.addLog("Exported \(profile.name) to \(url.path)")
         } catch {
             store.addLog("Export failed: \(error.localizedDescription)", isError: true)
-        }
-    }
-}
-
-/// Tiny combined rx+tx sparkline used in the tunnel list.
-struct Sparkline: View {
-    let samples: [TrafficSample]
-    var color: Color = .green
-
-    var body: some View {
-        GeometryReader { geo in
-            let values = samples.suffix(30).map { $0.rx + $0.tx }
-            let maxV = max(values.max() ?? 1, 1)
-            let step = values.count > 1 ? geo.size.width / CGFloat(values.count - 1) : 0
-            Path { p in
-                for (i, v) in values.enumerated() {
-                    let pt = CGPoint(x: CGFloat(i) * step, y: geo.size.height * (1 - CGFloat(v / maxV)))
-                    i == 0 ? p.move(to: pt) : p.addLine(to: pt)
-                }
-                if values.count < 2 {
-                    p.move(to: CGPoint(x: 0, y: geo.size.height))
-                    p.addLine(to: CGPoint(x: geo.size.width, y: geo.size.height))
-                }
-            }
-            .stroke(color, style: StrokeStyle(lineWidth: 1.5, lineJoin: .round))
         }
     }
 }

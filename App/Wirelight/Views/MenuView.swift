@@ -21,7 +21,7 @@ struct MenuView: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            if !store.helperReachable { helperBanner }
+            if !store.helperReachable { HelperBanner() }
             hero
             HealthStrip(names: store.profiles.map(\.name), compact: true)
             if let err = store.lastError {
@@ -228,27 +228,11 @@ struct MenuView: View {
 
     private var footer: some View {
         HStack(spacing: 4) {
-            FooterButton(icon: "rectangle.grid.2x2", title: "Dashboard") { openMain(.all) }
+            FooterButton(icon: "rectangle.grid.2x2", title: "Dashboard") { openMain(.overview) }
             FooterButton(icon: "plus", title: "Import") { openMain(.importConfig) }
             FooterButton(icon: "gearshape", title: "Settings") { openMain(.settings) }
             FooterButton(icon: "power", title: "Quit") { NSApp.terminate(nil) }
         }
-    }
-
-    private var helperBanner: some View {
-        HStack(alignment: .top, spacing: 8) {
-            Image(systemName: "exclamationmark.triangle.fill")
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Helper not running").font(.system(size: 12, weight: .semibold))
-                Text("Run ./scripts/install-helper.sh in the project folder, then reopen this menu.")
-                    .font(.system(size: 11))
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 0)
-        }
-        .foregroundStyle(.black)
-        .padding(10)
-        .background(RoundedRectangle(cornerRadius: 10).fill(Color.yellow))
     }
 
     // MARK: Helpers
@@ -279,7 +263,6 @@ struct MenuView: View {
     /// Opens the dashboard window on a given page (Settings lives there too).
     private func openMain(_ section: SidebarItem) {
         store.mainSection = section
-        if section == .all, store.mainSelection == nil { store.mainSelection = store.currentProfile?.name }
         open("main")
     }
 
@@ -290,6 +273,25 @@ struct MenuView: View {
 }
 
 // MARK: - Components
+
+/// Shown in the menu and on the Overview while the root helper doesn't answer.
+struct HelperBanner: View {
+    var body: some View {
+        HStack(alignment: .top, spacing: 8) {
+            Image(systemName: "exclamationmark.triangle.fill")
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Helper not running").font(.system(size: 12, weight: .semibold))
+                Text("Install Wirelight again, or run ./scripts/install-helper.sh in the project folder.")
+                    .font(.system(size: 11))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+        .foregroundStyle(.black)
+        .padding(10)
+        .background(RoundedRectangle(cornerRadius: 10).fill(Color.yellow))
+    }
+}
 
 /// Large animated version of the menu bar "ping" mark.
 struct PingBadge: View {

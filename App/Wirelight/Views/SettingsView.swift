@@ -7,13 +7,8 @@ struct SettingsView: View {
     @EnvironmentObject var store: TunnelStore
 
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
-    @State private var selected: String?
-    @State private var message: String?
-    @State private var messageIsError = false
-    @State private var confirmDelete = false
+    @State private var launchError: String?
     @State private var recordingHotKey = false
-    @State private var renaming = false
-    @State private var newName = ""
     @AppStorage(MenuBarIcon.coloredKey) private var coloredIcon = false
     @AppStorage(NotchPill.enabledKey) private var notchPill = false
     @ObservedObject private var updater = Updater.shared
@@ -22,6 +17,7 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 16) {
             Toggle("Launch at login", isOn: $launchAtLogin)
                 .onChange(of: launchAtLogin) { on in setLaunchAtLogin(on) }
+            if let launchError { Text(launchError).font(.system(size: 12)).foregroundStyle(.red) }
             Toggle("Connect the last used tunnel when the app starts", isOn: Binding(
                 get: { store.connectOnLaunch },
                 set: { store.connectOnLaunch = $0 }))
@@ -40,55 +36,9 @@ struct SettingsView: View {
             appearance
             Divider()
             monitoring
-
-            Divider()
-
-            HStack {
-                Text("Tunnel")
-                Picker("", selection: $selected) {
-                    ForEach(store.profiles) { Text($0.name).tag(Optional($0.name)) }
-                }
-                .labelsHidden()
-                .frame(maxWidth: 200)
-                Spacer()
-            }
-
-            if let name = selected {
-                Text("The config is stored in your Keychain.").font(.caption).foregroundStyle(.secondary)
-                if let message {
-                    Text(message).font(.system(size: 12)).foregroundStyle(messageIsError ? .red : .green)
-                }
-                HStack {
-                    Button("Delete Tunnel…", role: .destructive) { confirmDelete = true }
-                    Button("Rename…") { renaming = true; newName = name }
-                    Spacer()
-                    Button("Edit Config…") { store.openBuilder(edit: name) }
-                }
-                .confirmationDialog("Delete tunnel '\(name)'?", isPresented: $confirmDelete) {
-                    Button("Delete", role: .destructive) {
-                        Task {
-                            await store.delete(name)
-                            selected = store.profiles.first?.name
-                        }
-                    }
-                } message: {
-                    Text("The config and its private key will be removed from the Keychain.")
-                }
-                if renaming {
-                    HStack {
-                        TextField("New name", text: $newName).frame(maxWidth: 200)
-                        Button("Cancel") { renaming = false }
-                        Button("Rename") { rename(name) }.keyboardShortcut(.return)
-                    }
-                }
-            } else {
-                Text("No tunnels. Use Import config… from the menu.").foregroundStyle(.secondary)
-            }
         }
         .padding(20)
         .frame(width: 520)
-        .onAppear { if selected == nil { selected = store.mainSelection ?? store.currentProfile?.name } }
-        .onChange(of: selected) { _ in message = nil }
         .onDisappear { recordingHotKey = false }
     }
 
@@ -188,26 +138,11 @@ struct SettingsView: View {
     }
 
 
-    private func rename(_ name: String) {
-        let trimmed = newName.trimmingCharacters(in: .whitespaces)
-        do {
-            try store.rename(name, to: trimmed)
-            renaming = false
-            selected = trimmed
-            message = "Renamed to '\(trimmed)'"
-            messageIsError = false
-        } catch {
-            message = String(describing: error)
-            messageIsError = true
-        }
-    }
-
     private func setLaunchAtLogin(_ on: Bool) {
         do {
             if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
         } catch {
-            message = "Launch at login: \(error.localizedDescription)"
-            messageIsError = true
+            launchError = "Launch at login: \(error.localizedDescription)"
             launchAtLogin = SMAppService.mainApp.status == .enabled
         }
     }

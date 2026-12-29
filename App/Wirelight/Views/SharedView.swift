@@ -17,7 +17,7 @@ struct SharedView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if store.shared.isEmpty {
-                    Text(TunnelStore.isAdminUser ? "Nothing shared yet. Open a tunnel and choose Share." : "Nothing is shared on this Mac.")
+                    Text(TunnelStore.isAdminUser ? "Nothing shared yet. Open a tunnel and choose More, then Share with all users on this Mac." : "Nothing is shared on this Mac.")
                         .font(.system(size: 12)).foregroundStyle(.secondary)
                         .padding(14).frame(maxWidth: .infinity, alignment: .leading).card()
                 }

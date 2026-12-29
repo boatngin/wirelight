@@ -73,7 +73,8 @@ struct HealthStrip: View {
     var compact = false
 
     var body: some View {
-        let notices = names.flatMap { store.notices(for: $0) }
+        let all = names.flatMap { store.notices(for: $0) }
+        let notices = all.filter { $0.color == .red } + all.filter { $0.color != .red }
         if !notices.isEmpty {
             VStack(spacing: 0) {
                 ForEach(Array(notices.enumerated()), id: \.element.id) { i, n in

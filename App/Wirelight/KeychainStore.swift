@@ -6,6 +6,8 @@ enum KeychainStore {
     static let service = "io.github.boatngin.wirelight"
     /// Service name used before the identifier rename; read once and migrated.
     static let legacyService = "com.thanaboat.wgbar"
+    /// Demo mode keeps configs here, so sample tunnels never touch real ones with the same name.
+    private static var demo: [String: String]? = ProcessInfo.processInfo.environment["WIRELIGHT_DEMO"] == "1" ? [:] : nil
 
     enum KeychainError: Error, CustomStringConvertible {
         case status(OSStatus)
@@ -24,6 +26,7 @@ enum KeychainStore {
     }
 
     static func save(_ text: String, account: String) throws {
+        if demo != nil { demo?[account] = text; return }
         let data = Data(text.utf8)
         let update = SecItemUpdate(baseQuery(account) as CFDictionary, [kSecValueData as String: data] as CFDictionary)
         if update == errSecSuccess { return }
@@ -37,6 +40,7 @@ enum KeychainStore {
     }
 
     static func load(_ account: String) -> String? {
+        if let demo { return demo[account] }
         if let text = read(account, service: service) { return text }
         // Move a config saved under the legacy service; keep the old item if the copy fails.
         guard let text = read(account, service: legacyService) else { return nil }
@@ -56,6 +60,7 @@ enum KeychainStore {
     }
 
     static func delete(_ account: String) {
+        if demo != nil { demo?[account] = nil; return }
         SecItemDelete(baseQuery(account) as CFDictionary)
     }
 }
