@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.7.0](https://github.com/boatngin/wirelight/compare/v0.6.0...v0.7.0) (2026-12-30)
+
+
+### Features
+
+* **app:** redesign the dashboard around an Overview page ([#88](https://github.com/boatngin/wirelight/issues/88)) ([6bed079](https://github.com/boatngin/wirelight/commit/6bed0796416315c9d0dc14a1a30f898983be6964))
+
+
+### Bug Fixes
+
+* **installer:** make wgbarctl work on Intel Macs ([#89](https://github.com/boatngin/wirelight/issues/89)) ([7336480](https://github.com/boatngin/wirelight/commit/7336480ab8ff75aa6907224ec1a92457117ec026))
+
 ## [0.6.0](https://github.com/boatngin/wirelight/compare/v0.5.0...v0.6.0) (2026-12-26)
 
 
