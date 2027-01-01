@@ -70,6 +70,7 @@ sudo /usr/local/share/wirelight/uninstall.sh
 ```bash
 wgbarctl ping                    # เช็คว่า helper ตอบสนองหรือไม่
 wgbarctl status                  # แสดงสถานะ tunnel ปัจจุบัน
+wgbarctl list                    # แสดง tunnel ที่เปิดอยู่แบบอ่านง่าย
 wgbarctl up <name> <file.conf>   # เปิด tunnel จากไฟล์ config
 wgbarctl down <name>             # ปิด tunnel ตามชื่อ
 wgbarctl refresh                 # รีเฟรชสถานะจาก helper

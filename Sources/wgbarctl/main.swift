@@ -12,6 +12,7 @@ let version = "0.7.0" // x-release-please-version
 let usage = """
 usage: wgbarctl ping
        wgbarctl status
+       wgbarctl list
        wgbarctl up <name> <file.conf>
        wgbarctl down <name>
        wgbarctl refresh
@@ -75,6 +76,7 @@ switch (args.first, args.count) {
 
 case ("ping", 1): request = .ping
 case ("status", 1): request = .status
+case ("list", 1): request = .status
 case ("refresh", 1): request = .refresh
 case ("doctor", 1): doctor()
 case ("lint", 2):
@@ -102,7 +104,9 @@ do {
 }
 
 guard response.ok else { fail(response.error ?? "unknown error") }
-if let status = response.status, request != .ping {
+if args.first == "list" {
+    for line in TunnelList.lines(response.status ?? [], now: Date()) { print(line) }
+} else if let status = response.status, request != .ping {
     let enc = JSONEncoder()
     enc.outputFormatting = [.prettyPrinted, .sortedKeys]
     enc.dateEncodingStrategy = .iso8601

@@ -5,6 +5,7 @@ _wgbarctl() {
   commands=(
     'ping:check the helper is reachable'
     'status:print tunnel status as JSON'
+    'list:print running tunnels as a table'
     'up:start a tunnel'
     'down:stop a tunnel'
     'refresh:refresh tunnel state'

@@ -129,6 +129,9 @@ wgbarctl ping
 wgbarctl status
 ```
 ```bash
+wgbarctl list
+```
+```bash
 wgbarctl up <name> <file.conf>
 ```
 ```bash
