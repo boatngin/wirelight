@@ -1,5 +1,8 @@
 import Foundation
 import WGCore
+#if canImport(Darwin)
+import Darwin
+#endif
 
 func fail(_ msg: String) -> Never {
     FileHandle.standardError.write(Data("wgbarctl: \(msg)\n".utf8))
@@ -12,6 +15,7 @@ let version = "0.7.0" // x-release-please-version
 let usage = """
 usage: wgbarctl ping
        wgbarctl status
+       wgbarctl top
        wgbarctl up <name> <file.conf>
        wgbarctl down <name>
        wgbarctl refresh
@@ -63,6 +67,102 @@ func doctor() -> Never {
     exit(failed ? 1 : 0)
 }
 
+struct HelperStatusError: Error, CustomStringConvertible {
+    var description: String
+}
+
+func fetchTunnelStatus() throws -> [TunnelStatus] {
+    let r = try UnixSocket.request(.status, timeout: 10)
+    guard r.ok else { throw HelperStatusError(description: r.error ?? "unknown error") }
+    return r.status ?? []
+}
+
+func terminalWidth() -> Int {
+    var ws = winsize()
+    if ioctl(STDOUT_FILENO, TIOCGWINSZ, &ws) == 0, ws.ws_col > 0 { return Int(ws.ws_col) }
+    return 80
+}
+
+var topStopFlag: Int32 = 0
+
+func topHandleSignal(_: Int32) { topStopFlag = 1 }
+
+func leaveTopScreen(original: termios?, raw: Bool) {
+    FileHandle.standardOutput.write(Data("\u{1B}[?25h\u{1B}[?1049l".utf8))
+    if raw, var original { tcsetattr(STDIN_FILENO, TCSANOW, &original) }
+}
+
+/// Live tunnel monitor. Restores the terminal on `q`, Ctrl-C and errors.
+func top() -> Never {
+    if isatty(STDOUT_FILENO) == 0 {
+        do {
+            let previous = try fetchTunnelStatus()
+            Thread.sleep(forTimeInterval: TunnelTop.pollInterval)
+            let current = try fetchTunnelStatus()
+            let history = TunnelTop.updatedHistory([:], previous: previous, current: current,
+                                                   interval: TunnelTop.pollInterval)
+            for line in TunnelTop.lines(previous: previous, current: current, interval: TunnelTop.pollInterval,
+                                        width: 80, now: Date(), history: history) {
+                print(line)
+            }
+            exit(0)
+        } catch let error as HelperStatusError {
+            fail(error.description)
+        } catch {
+            fail("cannot reach helper at \(wgbarSocketPath): \(error)")
+        }
+    }
+
+    var original = termios()
+    let raw = tcgetattr(STDIN_FILENO, &original) == 0
+    if raw {
+        var mode = original
+        cfmakeraw(&mode)
+        tcsetattr(STDIN_FILENO, TCSANOW, &mode)
+    }
+    signal(SIGINT, topHandleSignal)
+    signal(SIGTERM, topHandleSignal)
+    FileHandle.standardOutput.write(Data("\u{1B}[?1049h\u{1B}[?25l".utf8))
+
+    var previous: [TunnelStatus]?
+    var history: [String: [Double]] = [:]
+    var lastPoll = Date.distantPast
+
+    while topStopFlag == 0 {
+        let now = Date()
+        if previous == nil || now.timeIntervalSince(lastPoll) >= TunnelTop.pollInterval {
+            do {
+                let current = try fetchTunnelStatus()
+                let interval = previous == nil ? TunnelTop.pollInterval : max(now.timeIntervalSince(lastPoll), 0.001)
+                history = TunnelTop.updatedHistory(history, previous: previous, current: current, interval: interval)
+                let frame = TunnelTop.lines(previous: previous, current: current, interval: interval,
+                                            width: terminalWidth(), now: Date(), history: history)
+                let screen = "\u{1B}[H\u{1B}[2J" + frame.joined(separator: "\n") + "\n"
+                FileHandle.standardOutput.write(Data(screen.utf8))
+                previous = current
+                lastPoll = Date()
+            } catch let error as HelperStatusError {
+                leaveTopScreen(original: original, raw: raw)
+                fail(error.description)
+            } catch {
+                leaveTopScreen(original: original, raw: raw)
+                fail("cannot reach helper at \(wgbarSocketPath): \(error)")
+            }
+        }
+
+        var pfd = pollfd(fd: STDIN_FILENO, events: Int16(POLLIN), revents: 0)
+        if poll(&pfd, 1, 200) > 0, (pfd.revents & Int16(POLLIN)) != 0 {
+            var buf: UInt8 = 0
+            if read(STDIN_FILENO, &buf, 1) > 0, buf == UInt8(ascii: "q") || buf == UInt8(ascii: "Q") || buf == 3 {
+                break
+            }
+        }
+    }
+
+    leaveTopScreen(original: original, raw: raw)
+    exit(0)
+}
+
 let args = Array(CommandLine.arguments.dropFirst())
 let request: Request
 switch (args.first, args.count) {
@@ -75,6 +175,7 @@ switch (args.first, args.count) {
 
 case ("ping", 1): request = .ping
 case ("status", 1): request = .status
+case ("top", 1): top()
 case ("refresh", 1): request = .refresh
 case ("doctor", 1): doctor()
 case ("lint", 2):
