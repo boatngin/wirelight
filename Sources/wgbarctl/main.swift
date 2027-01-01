@@ -65,31 +65,29 @@ func doctor() -> Never {
 
 let args = Array(CommandLine.arguments.dropFirst())
 let request: Request
-switch (args.first, args.count) {
- case ("help", 1), ("-h", 1), ("--help", 1):
+switch CtlCommand.parse(args) {
+case .help:
     print(usage)
     exit(0)
-    case ("--version", 1), ("-V", 1):
-        print("wgbarctl \(version)")
+case .version:
+    print("wgbarctl \(version)")
     exit(0)
-
-case ("ping", 1): request = .ping
-case ("status", 1): request = .status
-case ("refresh", 1): request = .refresh
-case ("doctor", 1): doctor()
-case ("lint", 2):
-    let path = (args[1] as NSString).expandingTildeInPath
+case .doctor:
+    doctor()
+case .lint(let pathArg):
+    let path = (pathArg as NSString).expandingTildeInPath
     guard let text = try? String(contentsOfFile: path, encoding: .utf8) else { fail("cannot read \(path)") }
     let issues = ConfigLint.check(text)
     for issue in issues { print(issue.cliDescription) }
     exit(issues.contains { $0.severity == .error } ? 1 : 0)
-case ("down", 2): request = .down(name: args[1])
-case ("up", 3):
+case .up(let name, let pathArg):
     // The file is read here, by the user; the helper never accepts paths.
-    let path = (args[2] as NSString).expandingTildeInPath
+    let path = (pathArg as NSString).expandingTildeInPath
     guard let text = try? String(contentsOfFile: path, encoding: .utf8) else { fail("cannot read \(path)") }
-    request = .up(name: args[1], config: text)
-default:
+    request = .up(name: name, config: text)
+case .request(let parsed):
+    request = parsed
+case .usageError:
     print(usage)
     exit(2)
 }
